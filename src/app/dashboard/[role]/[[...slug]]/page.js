@@ -1,0 +1,41 @@
+'use client';
+import { api } from '@/lib/api';
+import { authClient } from '@/lib/auth-client';
+import { Badge, Stars } from '@/components/ui';
+import { DataPage, Overview, OrderDetail, ListingForm, Profile, BecomeSeller, AdminCategories, orderCols } from '@/components/dash';
+import { taka, date } from '@/lib/utils';
+const patch = (p, body) => api(p, { method: 'PATCH', body });
+const payCols = [['Txn ID', (r) => <span className="font-mono text-xs">{r.transactionId}</span>], ['Order', (r) => String(r.orderId).slice(-6)], ['Amount', (r) => taka(r.amount)], ['Method', (r) => r.method], ['Status', (r) => <Badge>{r.status}</Badge>], ['Date', (r) => date(r.createdAt)]];
+const listCols = [['Title', (r) => r.title], ['Price', (r) => taka(r.price)], ['Status', (r) => <Badge>{r.status}</Badge>], ['Views', (r) => r.views], ['Featured', (r) => (r.isFeatured ? '★' : '—')], ['Created', (r) => date(r.createdAt)]];
+
+export default function DashPage({ params }) {
+  const { role } = params; const slug = (params.slug || []).join('/');
+  const { data } = authClient.useSession();
+  if (role === 'seller' && data?.user?.sellerStatus !== 'approved' && !['purchases', 'profile'].includes(slug) && !slug.startsWith('orders'))
+    return <div className="card max-w-lg p-8 text-center"><h1 className="text-2xl font-bold">Seller account {data?.user?.sellerStatus || 'pending'}</h1><p className="mt-2 text-ink/60">{data?.user?.sellerStatus === 'rejected' ? 'Your application was rejected. Contact support.' : 'Your account is awaiting admin approval. You can browse and buy meanwhile.'}</p></div>;
+  const m = slug.match(/^orders\/(\w+)$/); if (m) return <OrderDetail id={m[1]} role={role} />;
+  const e = slug.match(/^listings\/(\w+)\/edit$/); if (e) return <ListingForm id={e[1]} />;
+  switch (`${role}/${slug}`) {
+    case 'user/': case 'seller/': case 'admin/': return <Overview role={role} />;
+    case 'user/orders': return <DataPage title="My Orders" path="/orders/mine" cols={orderCols('user')} />;
+    case 'seller/purchases': return <DataPage title="My Purchases" path="/orders/mine" cols={orderCols('seller')} />;
+    case 'user/payments': case 'seller/payments': return <DataPage title="Payment History" path="/orders/payments" cols={payCols} />;
+    case 'user/reviews': return <DataPage title="My Reviews" path="/reviews/mine" cols={[['Listing', (r) => r.listingTitle], ['Rating', (r) => <Stars value={r.rating} />], ['Comment', (r) => r.comment], ['Date', (r) => date(r.createdAt)]]} />;
+    case 'user/wishlist': return <DataPage title="Wishlist" path="/wishlist" cols={listCols.slice(0, 2)} actions={(r) => [{ label: 'View', run: async () => (window.location.href = `/listings/${r._id}`) }, { label: 'Remove', danger: true, run: () => api(`/wishlist/${r._id}`, { method: 'POST' }) }]} />;
+    case 'user/become-seller': return <BecomeSeller />;
+    case 'user/profile': case 'seller/profile': case 'admin/profile': return <Profile role={role} />;
+    case 'seller/listings': return <DataPage title="My Listings" path="/listings/mine" cols={listCols} actions={(r) => [{ label: 'Edit', run: async () => (window.location.href = `/dashboard/seller/listings/${r._id}/edit`) }, { label: 'Delete', danger: true, confirm: 'Delete this listing? Order history is preserved.', run: () => api(`/listings/${r._id}`, { method: 'DELETE' }), ok: 'Listing deleted' }]} />;
+    case 'seller/listings/create': return <ListingForm />;
+    case 'seller/sales': return <DataPage title="My Sales" path="/orders/sales" cols={[...orderCols('seller').slice(0, 3), ['Buyer', (r) => `${r.buyerName} (${r.buyerEmail})`], ...orderCols('seller').slice(3)]} actions={(r) => [r.status === 'confirmed' && { label: 'Mark Shipped', run: () => patch(`/orders/${r._id}/ship`), ok: 'Marked as shipped' }]} />;
+    case 'admin/users': return <DataPage title="Manage Users" path="/admin/users" search cols={[['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => <Badge t="gray">{r.role}</Badge>], ['Banned', (r) => (r.isBanned ? <Badge t="red">banned</Badge> : '—')]]} actions={(r) => [{ label: r.isBanned ? 'Unban' : 'Ban', danger: !r.isBanned, confirm: `${r.isBanned ? 'Unban' : 'Ban'} ${r.name}?`, run: () => patch(`/admin/users/${r._id}/ban`) }, r.role === 'user' && { label: 'Promote to Seller', run: () => patch(`/admin/users/${r._id}/promote`) }]} />;
+    case 'admin/sellers': return <div className="space-y-10">
+      <DataPage title="Seller Applications" path="/admin/seller-applications?status=pending" cols={[['Applicant', (r) => `${r.userName} (${r.userEmail})`], ['Business', (r) => r.businessName], ['About', (r) => r.businessDescription], ['Document', (r) => r.nidOrDocument ? <a className="text-brand-600 underline" href={r.nidOrDocument} target="_blank">View</a> : '—'], ['Date', (r) => date(r.createdAt)]]} actions={(r) => [{ label: 'Approve', run: () => patch(`/admin/seller-applications/${r._id}`, { status: 'approved' }), ok: 'Approved' }, { label: 'Reject', danger: true, confirm: 'Reject this application?', run: () => patch(`/admin/seller-applications/${r._id}`, { status: 'rejected' }) }]} />
+      <DataPage title="All Sellers" path="/admin/users?role=seller" filters={[{ key: 'sellerStatus', label: 'Any status', options: ['pending', 'approved', 'rejected'] }]} search cols={[['Name', (r) => r.name], ['Email', (r) => r.email], ['Business', (r) => r.businessName], ['Status', (r) => <Badge>{r.sellerStatus}</Badge>], ['Banned', (r) => (r.isBanned ? <Badge t="red">banned</Badge> : '—')]]} actions={(r) => [r.sellerStatus !== 'approved' && { label: 'Approve', run: () => patch(`/admin/users/${r._id}/seller-status`, { status: 'approved' }) }, r.sellerStatus === 'approved' && { label: 'Suspend', danger: true, confirm: 'Suspend this seller?', run: () => patch(`/admin/users/${r._id}/seller-status`, { status: 'rejected' }) }, { label: r.isBanned ? 'Unban' : 'Ban', danger: !r.isBanned, confirm: 'Change ban status?', run: () => patch(`/admin/users/${r._id}/ban`) }]} /></div>;
+    case 'admin/listings': return <DataPage title="Manage Listings" path="/admin/listings" search filters={[{ key: 'status', label: 'Any status', options: ['pending', 'approved', 'rejected', 'sold', 'removed'] }]} cols={listCols} actions={(r) => [r.status === 'pending' && { label: 'Approve', run: () => patch(`/admin/listings/${r._id}/status`, { status: 'approved' }) }, r.status === 'pending' && { label: 'Reject', danger: true, run: () => patch(`/admin/listings/${r._id}/status`, { status: 'rejected' }) }, { label: r.isFeatured ? 'Unfeature' : 'Feature', run: () => patch(`/admin/listings/${r._id}/feature`) }, { label: 'Remove', danger: true, confirm: 'Remove this listing?', run: () => api(`/admin/listings/${r._id}`, { method: 'DELETE' }) }]} />;
+    case 'admin/categories': return <AdminCategories />;
+    case 'admin/orders': return <DataPage title="Manage Orders" path="/admin/orders" search filters={[{ key: 'status', label: 'Any status', options: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'refunded'] }, { key: 'paymentStatus', label: 'Any payment', options: ['unpaid', 'paid', 'failed', 'refunded'] }]} cols={orderCols('admin')} actions={(r) => [r.paymentStatus === 'paid' && r.status !== 'delivered' && { label: 'Refund', danger: true, confirm: 'Refund this order?', run: () => patch(`/admin/orders/${r._id}/refund`), ok: 'Refunded' }]} />;
+    case 'admin/transactions': return <DataPage title="Transactions" path="/admin/transactions" cols={[...payCols.slice(0, 2), ['Buyer', (r) => String(r.buyerId).slice(-6)], ['Seller', (r) => String(r.sellerId).slice(-6)], ...payCols.slice(2)]} />;
+    case 'admin/reviews': return <DataPage title="Manage Reviews" path="/admin/reviews" cols={[['Reviewer', (r) => r.reviewerName], ['Listing', (r) => r.listingTitle], ['Rating', (r) => <Stars value={r.rating} />], ['Comment', (r) => r.comment]]} actions={(r) => [{ label: 'Remove', danger: true, confirm: 'Remove this review?', run: () => api(`/admin/reviews/${r._id}`, { method: 'DELETE' }) }]} />;
+    default: return <p>Page not found.</p>;
+  }
+}
