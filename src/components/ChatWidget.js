@@ -7,7 +7,7 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false), [input, setInput] = useState(''), [busy, setBusy] = useState(false);
   const [msgs, setMsgs] = useState([{ role: 'model', text: 'Hi! I\'m Bechedaw Assistant. Tell me what you\'re looking for, e.g. "used phone under 20000 in Dhaka".' }]);
   const end = useRef();
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs, busy]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [msgs, busy]);
   async function send(e) {
     e.preventDefault(); if (!input.trim() || busy) return;
     const text = input.trim(); setInput(''); const next = [...msgs, { role: 'user', text }]; setMsgs(next); setBusy(true);
