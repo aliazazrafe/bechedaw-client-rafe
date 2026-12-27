@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function Unauthorized() { return <div className="container-x py-28 text-center"><p className="font-display text-6xl font-bold text-red-600">403</p><h1 className="mt-3 text-2xl font-semibold">You don&apos;t have access to this page</h1><p className="mt-2 text-ink/60">Your account role does not allow this area.</p><Link href="/" className="btn-primary mt-6">Return Home</Link></div>; }
