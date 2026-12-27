@@ -1,0 +1,147 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-sand text-ink font-sans antialiased;
+}
+
+h1, h2, h3 {
+  @apply font-display;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+  .btn-accent {
+    @apply btn bg-accent text-ink hover:brightness-95;
+  }
+
+  .btn-outline {
+    @apply btn border border-brand-600 text-brand-700 hover:bg-brand-50;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .card {
+    @apply rounded-xl bg-white shadow-card border border-ink/5;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .section {
+    @apply py-16;
+  }
+}
+
+/* ==============================
+   DARK THEME
+================================ */
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+}
+
+/* Backgrounds */
+.dark .bg-sand,
+.dark .bg-white {
+  background-color: #1f2937 !important;
+}
+
+/* Text colors */
+.dark .text-ink {
+  color: #f3f4f6 !important;
+}
+
+.dark .text-brand-700 {
+  color: #a7c98a !important;
+}
+
+/* Navbar */
+.dark header {
+  background-color: rgba(17, 24, 39, 0.95) !important;
+  border-color: #374151 !important;
+  color: #f3f4f6;
+}
+
+/* Cards */
+.dark .card {
+  background-color: #1f2937 !important;
+  border-color: #374151 !important;
+  color: #f3f4f6;
+}
+
+/* Inputs */
+.dark .input {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+  border-color: #4b5563 !important;
+}
+
+.dark .input::placeholder {
+  color: #9ca3af;
+}
+
+/* Borders */
+.dark .border-ink\/10,
+.dark .border-ink\/20 {
+  border-color: #374151 !important;
+}
+
+/* Dropdowns and menus */
+.dark .bg-brand-50 {
+  background-color: #374151 !important;
+}
+
+.dark .hover\:bg-brand-50:hover {
+  background-color: #374151 !important;
+}
+
+/* Links and buttons */
+.dark .btn-outline {
+  color: #a7c98a !important;
+  border-color: #6c8554 !important;
+}
+
+.dark .btn-outline:hover {
+  background-color: #374151 !important;
+}
+
+/* Secondary text */
+.dark .text-ink\/40 {
+  color: #9ca3af !important;
+}
+
+/* Selection */
+.dark ::selection {
+  background-color: #6c8554;
+  color: white;
+}
